@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo Digital Pro — Gestión en Tiempo Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS
+       ========================================================================== */
+    :root {
+      --bg-page: #f6f5f0;
+      --bg-card: #ffffff;
+      --bg-subtle: #eceae3;
+      --bg-dark: #15171c;
+
+      --ink-primary: #141413;
+      --ink-secondary: #5a5955;
+      --ink-muted: #8c8a84;
+
+      --accent: #b85d3b;
+      --accent-hover: #9c4b2d;
+      --accent-soft: rgba(184, 93, 59, 0.12);
+
+      --offer-color: #e11d48;
+      --offer-grad: linear-gradient(135deg, #e11d48 0%, #f97316 100%);
+      --offer-soft: rgba(225, 29, 72, 0.08);
+
+      --emerald: #15803d;
+      --emerald-soft: rgba(21, 128, 61, 0.1);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.11);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.08);
+
+      --border-light: rgba(20, 20, 19, 0.09);
+      --border-strong: rgba(20, 20, 19, 0.18);
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+
+      --shadow-card: 0 4px 18px -6px rgba(20, 20, 19, 0.07);
+      --shadow-hover: 0 18px 34px -14px rgba(20, 20, 19, 0.14);
+      --shadow-float: 0 16px 40px -8px rgba(15, 17, 23, 0.35);
+
+      --font-display: 'Manrope', -apple-system, sans-serif;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin-inline: auto;
+      padding-inline: clamp(16px, 3vw, 36px);
+    }
+
+    /* ==========================================================================
+       2. HEADER LIMPIO PARA EL CLIENTE
+       ========================================================================== */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(246, 245, 240, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .header-inner {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block: 10px;
+    }
+
+    .store-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .store-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--ink-primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .store-name {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .store-tagline {
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .cart-trigger {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: border-color 150ms ease, transform 140ms ease;
+    }
+
+    .cart-trigger:hover { border-color: var(--ink-primary); }
+    .cart-trigger:active { transform: scale(0.97); }
+
+    .cart-badge {
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       3. BARRA DE BÚSQUEDA CON AUTOCOMPLETADO + CATEGORÍAS + FILTROS
+       ========================================================================== */
+    .catalog-controls {
+      padding-block: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .search-filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Buscador con texto fantasma + desplegable de sugerencias */
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: min(290px, 100%);
+      max-width: 520px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .search-ghost {
+      position: absolute;
+      inset: 0;
+      padding: 11px 38px 11px 40px;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      opacity: 0.55;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      z-index: 1;
+    }
+
+    .search-input {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 11px 38px 11px 40px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    }
+
+    .search-input:focus {
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 3;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      display: none;
+      place-items: center;
+      font-size: 0.78rem;
+    }
+
+    .search-clear.is-visible { display: grid; }
+
+    .search-suggestions {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.16);
+      z-index: 45;
+      overflow: hidden;
+      display: none;
+    }
+
+    .search-suggestions.is-open { display: block; }
+
+    .suggestion-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 14px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .suggestion-item:last-child { border-bottom: none; }
+
+    .suggestion-item:hover, .suggestion-item.is-highlighted {
+      background: var(--bg-page);
+    }
+
+    .suggestion-meta {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    /* Botón y Panel de Filtros */
+    .filter-wrapper {
+      position: relative;
+    }
+
+    .filter-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-btn.has-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    .filter-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(310px, 90vw);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.18);
+      z-index: 46;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .filter-popover.is-open { display: flex; }
+
+    /* Categorías y Subcategorías */
+    .cats-row, .subcats-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .subcats-row {
+      padding-left: 4px;
+    }
+
+    .cat-pill {
+      padding: 7px 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .cat-pill:hover { border-color: var(--border-strong); color: var(--ink-primary); }
+
+    .cat-pill.is-active {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    .subcat-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      background: transparent;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+
+    .subcat-pill:hover { background: var(--bg-subtle); color: var(--ink-primary); }
+
+    .subcat-pill.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       4. GRILLA DE PRODUCTOS Y TARJETAS DE OFERTA LLAMATIVAS
+       ========================================================================== */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 22px;
+      padding-bottom: 100px;
+    }
+
+    .product-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+      transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+      position: relative;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .product-card.is-editing {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-hover);
+    }
+
+    /* Tarjeta llamativa cuando tiene OFERTA activa */
+    .product-card.is-on-offer {
+      border: 1.5px solid rgba(225, 29, 72, 0.42);
+      background: linear-gradient(180deg, #ffffff 65%, #fff5f6 100%);
+      box-shadow: 0 12px 30px -10px rgba(225, 29, 72, 0.18);
+    }
+
+    .product-card.is-on-offer:hover {
+      box-shadow: 0 20px 38px -10px rgba(225, 29, 72, 0.28);
+    }
+
+    .offer-ribbon {
+      background: var(--offer-grad);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .product-card.is-out-of-stock .product-media img {
+      filter: grayscale(0.8);
+      opacity: 0.65;
+    }
+
+    .product-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .product-media img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 350ms ease;
+    }
+
+    .product-card:hover .product-media img {
+      transform: scale(1.03);
+    }
+
+    .product-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .badge-cat {
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink-primary);
+    }
+
+    .badge-stock-low {
+      background: rgba(254, 243, 199, 0.95);
+      color: var(--amber);
+    }
+
+    .badge-stock-ok {
+      background: rgba(220, 252, 231, 0.94);
+      color: var(--emerald);
+    }
+
+    .badge-soldout {
+      background: rgba(20, 20, 19, 0.86);
+      color: #ffffff;
+    }
+
+    .product-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .product-subcat-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .product-title {
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .product-desc {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .product-footer {
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .price-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .price-current {
+      font-family: var(--font-display);
+      font-size: 1.22rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    .product-card.is-on-offer .price-current {
+      color: var(--offer-color);
+      font-size: 1.3rem;
+    }
+
+    .price-old {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      text-decoration: line-through;
+    }
+
+    .savings-tag {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--emerald);
+    }
+
+    /* Visibilidad botones según modo */
+    .client-only-action { display: inline-flex; }
+    .owner-only-action { display: none; }
+    body.is-owner-mode .client-only-action { display: none; }
+    body.is-owner-mode .owner-only-action { display: inline-flex; }
+
+    /* ==========================================================================
+       5. BOTONES GENERALES
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 130ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--ink-primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #2c2c29; }
+
+    .btn-offer { background: var(--offer-grad); color: #fff; }
+
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+
+    .btn-outline { background: #fff; border-color: var(--border-strong); color: var(--ink-primary); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); }
+
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: rgba(185, 28, 28, 0.22); }
+
+    /* ==========================================================================
+       6. BURBUJA FLOTANTE MODO PROPIETARIO (INFERIOR DERECHA + MENÚ CON ICONOS)
+       ========================================================================== */
+    .owner-fab-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .owner-fab-menu {
+      background: var(--bg-dark);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 8px;
+      width: 248px;
+      box-shadow: var(--shadow-float);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      transform-origin: bottom right;
+      animation: menuPop 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .owner-fab-menu.is-open { display: flex; }
+
+    @keyframes menuPop {
+      from { opacity: 0; transform: scale(0.92) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .fab-menu-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 140ms ease;
+    }
+
+    .fab-menu-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+    .fab-menu-btn svg {
+      color: #fb923c;
+      flex-shrink: 0;
+    }
+
+    .fab-menu-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 4px 8px;
+    }
+
+    .owner-fab-bubble {
+      height: 56px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: var(--bg-dark);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: var(--shadow-float);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: transform 160ms ease, background-color 160ms ease;
+    }
+
+    .owner-fab-bubble:hover { transform: translateY(-2px); }
+
+    body.is-owner-mode .owner-fab-bubble {
+      background: var(--accent);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Burbuja efímera "EDITAR CATÁLOGO" (1 segundo) */
+    .owner-flash-bubble {
+      position: fixed;
+      bottom: 88px;
+      right: 22px;
+      background: var(--bg-dark);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .owner-flash-bubble.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       7. DRAWERS (EDITOR EN VIVO + CARRITO COMPLETO)
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.26);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
+    .drawer-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(440px, 100vw);
+      background: var(--bg-card);
+      border-left: 1px solid var(--border-light);
+      box-shadow: -14px 0 44px rgba(0, 0, 0, 0.18);
+      z-index: 70;
+      transform: translateX(100%);
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.is-open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-head h2 {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .icon-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-page);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .drawer-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .drawer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-page);
+    }
+
+    /* Selector de vista previa de imagen en el Editor */
+    .image-editor-box {
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .preview-stage {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      position: relative;
+    }
+
+    .preview-stage img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .gallery-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .gallery-thumb {
+      width: 52px;
+      height: 42px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      position: relative;
+      background: var(--bg-subtle);
+    }
+
+    .gallery-thumb.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .gallery-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .file-upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--ink-primary);
+      color: #fff;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Formularios */
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    textarea.form-control { resize: vertical; min-height: 76px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-light);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Carrito y Checkout completo */
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-page);
+    }
+
+    .cart-item img {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .choice-card {
+      border: 1.5px solid var(--border-light);
+      background: var(--bg-page);
+      border-radius: 11px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+
+    .choice-card.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .choice-card strong { display: block; font-size: 0.82rem; }
+    .choice-card span { font-size: 0.72rem; color: var(--ink-secondary); }
+
+    .order-ticket {
+      background: #141413;
+      color: #f8fafc;
+      border-radius: 12px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      display: none;
+    }
+
+    .order-ticket.is-visible { display: block; }
+
+    /* ==========================================================================
+       8. MODALES (DETALLE DE PRODUCTO, CREADOR DE OFERTAS, TIENDA)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.56);
+      backdrop-filter: blur(5px);
+      z-index: 85;
+      display: none;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.is-open { display: grid; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .modal-media { background: var(--bg-subtle); min-height: 300px; }
+    .modal-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .modal-info {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .modal-sm {
+      grid-template-columns: 1fr;
+      max-width: 450px;
+      padding: 22px;
+      gap: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink-primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.83rem;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 120;
+    }
+
+    .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 720px) {
+      .modal-card { grid-template-columns: 1fr; }
+      .modal-media { max-height: 240px; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .owner-fab-container { bottom: 16px; right: 16px; }
+      .owner-flash-bubble { bottom: 82px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       ENCABEZADO LIMPIO
+       ======================================================================== -->
+  <header class="top-header">
+    <div class="container header-inner">
+      <div class="store-brand">
+        <div class="store-mark" id="uiStoreMark">A</div>
+        <div>
+          <h1 class="store-name" id="uiStoreName">Atelier Norte</h1>
+          <p class="store-tagline" id="uiStoreTagline">Catálogo digital • Delivery y recojo en tienda</p>
+        </div>
+      </div>
+
+      <button type="button" class="cart-trigger" id="btnOpenCart" aria-label="Ver pedido">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <span>Pedido</span>
+        <span class="cart-badge" id="uiCartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       CATÁLOGO: BUSCADOR INTELIGENTE, FILTROS, CATEGORÍAS Y SUBCATEGORÍAS
+       ======================================================================== -->
+  <main class="container">
+    <section class="catalog-controls" aria-label="Búsqueda y organización">
+      <div class="search-filter-row">
+        <!-- Buscador con autocompletado y tolerancia a tildes/mayúsculas -->
+        <div class="search-wrap">
+          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg>
+          <div class="search-ghost" id="searchGhost" aria-hidden="true"></div>
+          <input
+            type="search"
+            id="searchInput"
+            class="search-input"
+            placeholder="Buscar producto, categoría o subcategoría..."
+            autocomplete="off"
+            aria-label="Buscar en el catálogo"
+          />
+          <button type="button" class="search-clear" id="btnClearSearch" aria-label="Limpiar búsqueda">✕</button>
+          <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Sugerencias de búsqueda"></div>
+        </div>
+
+        <!-- Botón y Popover de Filtros -->
+        <div class="filter-wrapper">
+          <button type="button" class="filter-btn" id="btnToggleFilters">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span id="uiFilterLabel">Filtros</span>
+          </button>
+
+          <div class="filter-popover" id="filterPopover">
+            <div class="form-field">
+              <label for="fltSort">Ordenar por</label>
+              <select id="fltSort" class="form-control">
+                <option value="default">Destacados</option>
+                <option value="offers">Ofertas primero</option>
+                <option value="price_asc">Menor precio</option>
+                <option value="price_desc">Mayor precio</option>
+                <option value="name_asc">Nombre (A - Z)</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="fltMaxPrice">Precio máximo (S/) — opcional</label>
+              <input type="number" id="fltMaxPrice" class="form-control" min="0" step="5" placeholder="Ej. 150" />
+            </div>
+
+            <label class="toggle-row">
+              <span>Solo productos en oferta</span>
+              <input type="checkbox" id="fltOnlyOffers" />
+            </label>
+
+            <label class="toggle-row">
+              <span>Solo disponibles</span>
+              <input type="checkbox" id="fltOnlyStock" />
+            </label>
+
+            <button type="button" class="btn btn-outline" id="btnClearFilters" style="width:100%;">Limpiar filtros</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Categorías principales -->
+      <div class="cats-row" id="categoryPills" aria-label="Categorías"></div>
+      <!-- Subcategorías dinámicas -->
+      <div class="subcats-row" id="subcategoryPills" aria-label="Subcategorías"></div>
+    </section>
+
+    <!-- Grilla de productos -->
+    <section class="products-grid" id="productsGrid" aria-live="polite"></section>
+  </main>
+
+  <!-- ========================================================================
+       BURBUJA FLOTANTE DE MODO PROPIETARIO (INFERIOR DERECHA)
+       ======================================================================== -->
+  <div class="owner-flash-bubble" id="ownerFlashBubble" role="status" aria-live="polite">EDITAR CATÁLOGO</div>
+
+  <div class="owner-fab-container" id="ownerFabContainer">
+    <div class="owner-fab-menu" id="ownerFabMenu" role="menu" aria-label="Opciones del propietario">
+      <button type="button" class="fab-menu-btn" id="menuNewProduct" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8" stroke-linecap="round"/></svg>
+        <span>Nuevo producto</span>
+      </button>
+
+      <button type="button" class="fab-menu-btn" id="menuCreateOffer" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span>Crear / Editar oferta</span>
+      </button>
+
+      <button type="button" class="fab-menu-btn" id="menuEditStore" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l2-4h14l2 4"/><path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Datos de tienda y envío</span>
+      </button>
+
+      <button type="button" class="fab-menu-btn" id="menuResetDemo" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        <span>Restaurar catálogo demo</span>
+      </button>
+
+      <div class="fab-menu-divider"></div>
+
+      <button type="button" class="fab-menu-btn" id="menuExitOwner" role="menuitem">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Volver a Vista Cliente</span>
+      </button>
+    </div>
+
+    <button type="button" class="owner-fab-bubble" id="ownerFabBtn" aria-expanded="false" aria-controls="ownerFabMenu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      <span id="ownerFabLabel">Propietario</span>
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       DRAWER EDITOR EN TIEMPO REAL
+       ======================================================================== -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <aside class="drawer" id="editorDrawer" aria-hidden="true" aria-label="Editor de producto">
+    <div class="drawer-head">
+      <div>
+        <span style="font-family:var(--font-mono); font-size:0.66rem; color:var(--accent); text-transform:uppercase;">Actualización al momento</span>
+        <h2>Editar producto</h2>
+      </div>
+      <button type="button" class="icon-close" id="btnCloseEditor" aria-label="Cerrar editor">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Editor de Imagen + Selector de Vista Previa y Encuadre -->
+      <div class="image-editor-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.78rem; font-weight:700;">Vista previa de imagen</span>
+          <label for="editImgFile" class="file-upload-btn">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            + Subir foto
+          </label>
+          <input type="file" id="editImgFile" accept="image/*" hidden />
+        </div>
+
+        <div class="preview-stage">
+          <img src="" alt="Vista previa" id="editImgPreview" />
+        </div>
+
+        <div>
+          <span style="font-size:0.72rem; color:var(--ink-secondary); display:block; margin-bottom:6px;">Elige cuál imagen usar como portada:</span>
+          <div class="gallery-strip" id="editGalleryStrip"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="editImgFit">Ajuste de vista previa</label>
+            <select id="editImgFit" class="form-control">
+              <option value="cover">Rellenar tarjeta (Cover)</option>
+              <option value="contain">Foto completa (Contain)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="editImgPos">Enfoque</label>
+            <select id="editImgPos" class="form-control">
+              <option value="center">Centro</option>
+              <option value="top">Arriba</option>
+              <option value="bottom">Abajo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editImgUrl">O agregar imagen por URL</label>
+          <div style="display:flex; gap:6px;">
+            <input type="url" id="editImgUrl" class="form-control" placeholder="https://ejemplo.com/foto.jpg" />
+            <button type="button" class="btn btn-outline" id="btnAddImgUrl">Agregar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="editName">Nombre del producto</label>
+        <input type="text" id="editName" class="form-control" />
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="editCategory">Categoría</label>
+          <input type="text" id="editCategory" class="form-control" list="dlCategories" />
+          <datalist id="dlCategories"></datalist>
+        </div>
+        <div class="form-field">
+          <label for="editSubcategory">Subcategoría</label>
+          <input type="text" id="editSubcategory" class="form-control" list="dlSubcategories" />
+          <datalist id="dlSubcategories"></datalist>
+        </div>
+      </div>
+
+      <!-- Precios y Oferta -->
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="editPrice">Precio de venta (S/)</label>
+          <input type="number" id="editPrice" class="form-control" min="0" step="0.50" />
+        </div>
+        <div class="form-field">
+          <label for="editOldPrice">Precio anterior (para oferta)</label>
+          <input type="number" id="editOldPrice" class="form-control" min="0" step="0.50" placeholder="Opcional" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="editOfferTag">Etiqueta llamativa de oferta (opcional)</label>
+        <input type="text" id="editOfferTag" class="form-control" placeholder="Ej. OFERTA FLASH, 2x1, RECOMENDADO" />
+      </div>
+
+      <!-- Stock Opcional -->
+      <label class="toggle-row">
+        <span>Controlar stock numérico (opcional)</span>
+        <input type="checkbox" id="editUseStock" />
+      </label>
+
+      <div class="form-row-2" id="stockAmountRow" style="display:none;">
+        <div class="form-field">
+          <label for="editStockQty">Unidades en stock</label>
+          <input type="number" id="editStockQty" class="form-control" min="0" step="1" />
+        </div>
+        <div class="form-field" style="justify-content:end;">
+          <span style="font-size:0.74rem; color:var(--ink-muted); padding-bottom:8px;">Si llega a 0, pasa a Agotado automáticamente.</span>
+        </div>
+      </div>
+
+      <div class="form-field" id="manualAvailRow">
+        <label for="editAvailable">Disponibilidad</label>
+        <select id="editAvailable" class="form-control">
+          <option value="true">Disponible</option>
+          <option value="false">Agotado</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="editDesc">Descripción</label>
+        <textarea id="editDesc" class="form-control"></textarea>
+      </div>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-danger-soft" id="btnDeleteProduct">Eliminar</button>
+      <button type="button" class="btn btn-primary" id="btnDoneEditor">Listo</button>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       DRAWER CARRITO Y RESUMEN COMPLETO DEL PEDIDO
+       ======================================================================== -->
+  <aside class="drawer" id="cartDrawer" aria-hidden="true" aria-label="Resumen de pedido">
+    <div class="drawer-head">
+      <h2>Resumen de tu pedido</h2>
+      <button type="button" class="icon-close" id="btnCloseCart" aria-label="Cerrar pedido">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div id="cartItemsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div style="height:1px; background:var(--border-light);"></div>
+
+      <!-- Datos de entrega -->
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="ordCustomerName">Tu nombre</label>
+          <input type="text" id="ordCustomerName" class="form-control" placeholder="Ej. Sofía Paredes" />
+        </div>
+        <div class="form-field">
+          <label for="ordCustomerPhone">WhatsApp / Teléfono</label>
+          <input type="tel" id="ordCustomerPhone" class="form-control" placeholder="999 888 777" />
+        </div>
+      </div>
+
+      <!-- Modalidad de entrega -->
+      <div class="form-field">
+        <label>Modalidad de entrega</label>
+        <div class="choice-grid">
+          <button type="button" class="choice-card is-selected" data-delivery="delivery">
+            <strong>Delivery</strong>
+            <span id="uiDeliveryCostHint">Envío a domicilio</span>
+          </button>
+          <button type="button" class="choice-card" data-delivery="pickup">
+            <strong>Recojo en tienda</strong>
+            <span>Sin costo adicional</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-field" id="ordAddressBox">
+        <label for="ordAddress">Dirección y referencia de entrega</label>
+        <input type="text" id="ordAddress" class="form-control" placeholder="Av. Larco 450, Dpto 302 - Ref. frente al parque" />
+      </div>
+
+      <div id="ordPickupBox" style="display:none; padding:10px 12px; border-radius:10px; background:var(--bg-page); border:1px solid var(--border-light); font-size:0.8rem; color:var(--ink-secondary);">
+        <strong>Punto de recojo:</strong> <span id="uiPickupAddressText">Calle Los Pinos 214, Miraflores (Lun–Sáb 10am a 7pm)</span>
+      </div>
+
+      <!-- Método de pago -->
+      <div class="form-field">
+        <label for="ordPayment">Método de pago</label>
+        <select id="ordPayment" class="form-control">
+          <option value="Yape / Plin">Yape / Plin</option>
+          <option value="Transferencia bancaria">Transferencia bancaria</option>
+          <option value="Tarjeta (POS o Link de pago)">Tarjeta (POS o Link de pago)</option>
+          <option value="Efectivo">Efectivo</option>
+        </select>
+      </div>
+
+      <div class="form-field" id="ordCashBox" style="display:none;">
+        <label for="ordCashNote">¿Con cuánto pagas? (opcional)</label>
+        <input type="text" id="ordCashNote" class="form-control" placeholder="Ej. Pago exacto / Billete de S/ 100" />
+      </div>
+
+      <pre class="order-ticket" id="orderTicketPreview"></pre>
+    </div>
+
+    <div class="drawer-foot" style="flex-direction:column; align-items:stretch; gap:10px;">
+      <div style="display:flex; flex-direction:column; gap:3px; font-size:0.82rem;">
+        <div style="display:flex; justify-content:space-between; color:var(--ink-secondary);">
+          <span>Subtotal</span>
+          <span id="uiCartSubtotal">S/ 0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:var(--ink-secondary);">
+          <span>Entrega</span>
+          <span id="uiCartShipping">S/ 10.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:4px; border-top:1px solid var(--border-light);">
+          <strong>Total</strong>
+          <strong style="font-family:var(--font-display); font-size:1.25rem;" id="uiCartTotal">S/ 0.00</strong>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-accent" id="btnConfirmOrder" style="width:100%;">
+        Generar y copiar resumen completo
+      </button>
+    </div>
+  </aside>
+
+  <!-- ========================================================================
+       MODAL: DETALLE DE PRODUCTO
+       ======================================================================== -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card">
+      <div class="modal-media">
+        <img src="" alt="" id="detailImg" />
+      </div>
+      <div class="modal-info">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="badge badge-cat" style="background:var(--bg-subtle);" id="detailCat">Categoría</span>
+            <button type="button" class="icon-close" id="btnCloseDetail" aria-label="Cerrar detalle">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <h2 id="detailTitle" style="font-family:var(--font-display); font-size:1.35rem; margin-bottom:8px;">Producto</h2>
+          <p id="detailDesc" style="font-size:0.88rem; color:var(--ink-secondary); line-height:1.6;"></p>
+        </div>
+
+        <div>
+          <div class="price-row" style="margin-bottom:14px;">
+            <span class="price-current" style="font-size:1.5rem;" id="detailPrice">S/ 0.00</span>
+            <span class="price-old" id="detailOldPrice"></span>
+          </div>
+          <button type="button" class="btn btn-primary" id="btnDetailAddCart" style="width:100%; padding:12px;">Agregar al pedido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: CREAR OFERTA RÁPIDA (PROPIETARIO)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="offerModal" role="dialog" aria-modal="true" aria-labelledby="offerModalTitle">
+    <div class="modal-card modal-sm">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="offerModalTitle" style="font-family:var(--font-display); font-size:1.2rem;">Crear oferta llamativa</h2>
+        <button type="button" class="icon-close" id="btnCloseOfferModal" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="form-field">
+        <label for="offProductSelect">Producto</label>
+        <select id="offProductSelect" class="form-control"></select>
+      </div>
+
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="offDiscountPct">Descuento (%)</label>
+          <input type="number" id="offDiscountPct" class="form-control" min="5" max="90" value="20" />
+        </div>
+        <div class="form-field">
+          <label for="offTagText">Texto de cinta</label>
+          <input type="text" id="offTagText" class="form-control" value="OFERTA ESPECIAL" />
+        </div>
+      </div>
+
+      <div style="padding:10px 12px; border-radius:10px; background:var(--offer-soft); font-size:0.82rem; color:var(--offer-color); font-weight:600;" id="offPreviewCalc">
+        Precio promocional resultante: S/ 0.00
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:space-between;">
+        <button type="button" class="btn btn-outline" id="btnRemoveOffer" style="flex:1;">Quitar oferta</button>
+        <button type="button" class="btn btn-offer" id="btnApplyOffer" style="flex:1.4;">Aplicar oferta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: DATOS DE TIENDA Y DELIVERY
+       ======================================================================== -->
+  <div class="modal-backdrop" id="storeModal" role="dialog" aria-modal="true" aria-labelledby="storeModalTitle">
+    <div class="modal-card modal-sm">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 id="storeModalTitle" style="font-family:var(--font-display); font-size:1.2rem;">Datos de tienda y entrega</h2>
+        <button type="button" class="icon-close" id="btnCloseStoreModal" aria-label="Cerrar">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l8 8M12 4l-8 8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="form-field">
+        <label for="inpStoreName">Nombre del negocio</label>
+        <input type="text" id="inpStoreName" class="form-control" />
+      </div>
+      <div class="form-field">
+        <label for="inpStoreTagline">Subtítulo</label>
+        <input type="text" id="inpStoreTagline" class="form-control" />
+      </div>
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="inpDeliveryFee">Costo Delivery (S/)</label>
+          <input type="number" id="inpDeliveryFee" class="form-control" min="0" step="1" />
+        </div>
+        <div class="form-field">
+          <label for="inpPickupAddr">Dirección de recojo</label>
+          <input type="text" id="inpPickupAddr" class="form-control" />
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnDoneStoreModal">Guardar cambios</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ======================================================================
+         1. UTILIDADES: NORMALIZACIÓN SIN TILDES, FORMATO Y ESCAPE XSS
+         ====================================================================== */
+      function normalizeText(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatPrice(num) {
+        const val = Number(num);
+        return `S/ ${(Number.isNaN(val) || val < 0 ? 0 : val).toFixed(2)}`;
+      }
+
+      function makePlaceholderSvg(label, bgHex, accentHex) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bgHex}"/>
+              <stop offset="100%" stop-color="#e8e4db"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="480" fill="url(#g)"/>
+          <circle cx="320" cy="215" r="105" fill="${accentHex}" opacity="0.16"/>
+          <circle cx="320" cy="215" r="64" fill="${accentHex}" opacity="0.88"/>
+          <text x="320" y="370" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="24" fill="#2c2b29">${label}</text>
+        </svg>`;
+        return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+      }
+
+      const FALLBACK_IMG = makePlaceholderSvg('Sin imagen', '#efede7', '#8c8a84');
+
+      const DEFAULT_DATA = {
+        store: {
+          name: 'Atelier Norte',
+          tagline: 'Catálogo digital • Delivery y recojo en tienda',
+          deliveryFee: 10,
+          pickupAddress: 'Calle Los Pinos 214, Miraflores (Lun–Sáb 10am a 7pm)'
+        },
+        products: [
+          {
+            id: 'p1',
+            name: 'Lámpara Cerámica Terracota',
+            category: 'Hogar',
+            subcategory: 'Iluminación',
+            price: 149.00,
+            oldPrice: 185.00,
+            offerTag: 'OFERTA FLASH',
+            useStock: true,
+            stockQty: 4,
+            available: true,
+            description: 'Base torneada a mano en gres natural con pantalla de lino crudo. Luz cálida ideal para dormitorio o estudio.',
+            images: [
+              makePlaceholderSvg('Lámpara Terracota', '#f3e7df', '#b85d3b'),
+              makePlaceholderSvg('Detalle Pantalla Lino', '#efe9e1', '#7d5a44')
+            ],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          },
+          {
+            id: 'p2',
+            name: 'Café de Especialidad 500g',
+            category: 'Despensa',
+            subcategory: 'Café en grano',
+            price: 48.00,
+            oldPrice: null,
+            offerTag: '',
+            useStock: false,
+            stockQty: 0,
+            available: true,
+            description: 'Tueste medio de altura con notas a cacao, panela y frutos secos. Disponible en grano entero o molido.',
+            images: [makePlaceholderSvg('Café de Altura', '#eae4dc', '#6b4c35')],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          },
+          {
+            id: 'p3',
+            name: 'Mochila Urbana Impermeable',
+            category: 'Accesorios',
+            subcategory: 'Mochilas',
+            price: 175.00,
+            oldPrice: 229.00,
+            offerTag: 'PRECIO ESPECIAL',
+            useStock: true,
+            stockQty: 2,
+            available: true,
+            description: 'Lona repelente al agua con compartimento acolchado para laptop de hasta 15.6 pulgadas.',
+            images: [makePlaceholderSvg('Mochila Urbana', '#e4e8ec', '#2f4858')],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          },
+          {
+            id: 'p4',
+            name: 'Set 2 Tazas Espresso Gres',
+            category: 'Hogar',
+            subcategory: 'Cerámica',
+            price: 64.00,
+            oldPrice: null,
+            offerTag: '',
+            useStock: true,
+            stockQty: 12,
+            available: true,
+            description: 'Esmalte mate reactivo resistente a microondas y lavavajillas. Capacidad de 90 ml por unidad.',
+            images: [makePlaceholderSvg('Set Tazas Gres', '#e9ece6', '#4a6b53')],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          },
+          {
+            id: 'p5',
+            name: 'Billetera Cuero Minimal',
+            category: 'Accesorios',
+            subcategory: 'Marroquinería',
+            price: 95.00,
+            oldPrice: null,
+            offerTag: '',
+            useStock: true,
+            stockQty: 0,
+            available: false,
+            description: 'Diseño delgado para 6 tarjetas y billetes, confeccionada en cuero genuino acabado mate.',
+            images: [makePlaceholderSvg('Billetera Cuero', '#ebe5df', '#7c4d3a')],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          },
+          {
+            id: 'p6',
+            name: 'Vela Aromática Cedro & Ámbar',
+            category: 'Hogar',
+            subcategory: 'Aromas',
+            price: 52.00,
+            oldPrice: 68.00,
+            offerTag: 'OFERTA',
+            useStock: false,
+            stockQty: 0,
+            available: true,
+            description: 'Cera vegetal de soya de 220g con mecha de algodón orgánico. Duración aproximada de 45 horas.',
+            images: [makePlaceholderSvg('Vela Botánica', '#efe9df', '#a37b45')],
+            activeImageIndex: 0,
+            imageFit: 'cover',
+            imagePos: 'center'
+          }
+        ]
+      };
+
+      /* ======================================================================
+         2. ESTADO GLOBAL Y PERSISTENCIA
+         ====================================================================== */
+      const STORAGE_KEY = 'digital_catalog_state_v2';
+      let state = loadState();
+      let isOwnerMode = false;
+      let isFabMenuOpen = false;
+      let activeCategory = 'Todos';
+      let activeSubcategory = 'Todas';
+      let searchTerm = '';
+      let filterOpts = { sort: 'default', maxPrice: '', onlyOffers: false, onlyStock: false };
+      let editingProductId = null;
+      let detailProductId = null;
+      let cart = [];
+      let deliveryMethod = 'delivery';
+      let currentGhostCompletion = '';
+      let highlightedSuggestionIdx = -1;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return structuredClone(DEFAULT_DATA);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          showToast('Almacenamiento lleno. Usa imágenes más ligeras o URLs.');
+        }
+      }
+
+      function getProductCover(p) {
+        if (Array.isArray(p.images) && p.images.length > 0) {
+          const idx = Math.min(Math.max(0, p.activeImageIndex || 0), p.images.length - 1);
+          return p.images[idx] || FALLBACK_IMG;
+        }
+        return FALLBACK_IMG;
+      }
+
+      function isProductAvailable(p) {
+        if (p.useStock) return Number(p.stockQty) > 0;
+        return Boolean(p.available);
+      }
+
+      function isProductOnOffer(p) {
+        return p.oldPrice && Number(p.oldPrice) > Number(p.price);
+      }
+
+      function compressImageFile(file, maxDim = 900, quality = 0.82) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Formato de imagen no válido'));
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxDim || height > maxDim) {
+                const ratio = Math.min(maxDim / width, maxDim / height);
+                width = Math.round(width * ratio);
+                height = Math.round(height * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /* ======================================================================
+         3. REFERENCIAS DOM
+         ====================================================================== */
+      const dom = {
+        storeMark: document.getElementById('uiStoreMark'),
+        storeName: document.getElementById('uiStoreName'),
+        storeTagline: document.getElementById('uiStoreTagline'),
+        searchInput: document.getElementById('searchInput'),
+        searchGhost: document.getElementById('searchGhost'),
+        btnClearSearch: document.getElementById('btnClearSearch'),
+        searchSuggestions: document.getElementById('searchSuggestions'),
+        btnToggleFilters: document.getElementById('btnToggleFilters'),
+        filterPopover: document.getElementById('filterPopover'),
+        uiFilterLabel: document.getElementById('uiFilterLabel'),
+        fltSort: document.getElementById('fltSort'),
+        fltMaxPrice: document.getElementById('fltMaxPrice'),
+        fltOnlyOffers: document.getElementById('fltOnlyOffers'),
+        fltOnlyStock: document.getElementById('fltOnlyStock'),
+        categoryPills: document.getElementById('categoryPills'),
+        subcategoryPills: document.getElementById('subcategoryPills'),
+        productsGrid: document.getElementById('productsGrid'),
+        // Owner FAB & Flash
+        ownerFlashBubble: document.getElementById('ownerFlashBubble'),
+        ownerFabMenu: document.getElementById('ownerFabMenu'),
+        ownerFabBtn: document.getElementById('ownerFabBtn'),
+        ownerFabLabel: document.getElementById('ownerFabLabel'),
+        // Editor Drawer
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        editorDrawer: document.getElementById('editorDrawer'),
+        editImgPreview: document.getElementById('editImgPreview'),
+        editGalleryStrip: document.getElementById('editGalleryStrip'),
+        editImgFile: document.getElementById('editImgFile'),
+        editImgUrl: document.getElementById('editImgUrl'),
+        editImgFit: document.getElementById('editImgFit'),
+        editImgPos: document.getElementById('editImgPos'),
+        editName: document.getElementById('editName'),
+        editCategory: document.getElementById('editCategory'),
+        editSubcategory: document.getElementById('editSubcategory'),
+        dlCategories: document.getElementById('dlCategories'),
+        dlSubcategories: document.getElementById('dlSubcategories'),
+        editPrice: document.getElementById('editPrice'),
+        editOldPrice: document.getElementById('editOldPrice'),
+        editOfferTag: document.getElementById('editOfferTag'),
+        editUseStock: document.getElementById('editUseStock'),
+        stockAmountRow: document.getElementById('stockAmountRow'),
+        editStockQty: document.getElementById('editStockQty'),
+        manualAvailRow: document.getElementById('manualAvailRow'),
+        editAvailable: document.getElementById('editAvailable'),
+        editDesc: document.getElementById('editDesc'),
+        // Cart Drawer
+        cartDrawer: document.getElementById('cartDrawer'),
+        cartCount: document.getElementById('uiCartCount'),
+        cartItemsContainer: document.getElementById('cartItemsContainer'),
+        ordCustomerName: document.getElementById('ordCustomerName'),
+        ordCustomerPhone: document.getElementById('ordCustomerPhone'),
+        ordAddressBox: document.getElementById('ordAddressBox'),
+        ordAddress: document.getElementById('ordAddress'),
+        ordPickupBox: document.getElementById('ordPickupBox'),
+        uiPickupAddressText: document.getElementById('uiPickupAddressText'),
+        uiDeliveryCostHint: document.getElementById('uiDeliveryCostHint'),
+        ordPayment: document.getElementById('ordPayment'),
+        ordCashBox: document.getElementById('ordCashBox'),
+        ordCashNote: document.getElementById('ordCashNote'),
+        orderTicketPreview: document.getElementById('orderTicketPreview'),
+        uiCartSubtotal: document.getElementById('uiCartSubtotal'),
+        uiCartShipping: document.getElementById('uiCartShipping'),
+        uiCartTotal: document.getElementById('uiCartTotal'),
+        // Modals
+        detailModal: document.getElementById('detailModal'),
+        detailImg: document.getElementById('detailImg'),
+        detailCat: document.getElementById('detailCat'),
+        detailTitle: document.getElementById('detailTitle'),
+        detailDesc: document.getElementById('detailDesc'),
+        detailPrice: document.getElementById('detailPrice'),
+        detailOldPrice: document.getElementById('detailOldPrice'),
+        btnDetailAddCart: document.getElementById('btnDetailAddCart'),
+        offerModal: document.getElementById('offerModal'),
+        offProductSelect: document.getElementById('offProductSelect'),
+        offDiscountPct: document.getElementById('offDiscountPct'),
+        offTagText: document.getElementById('offTagText'),
+        offPreviewCalc: document.getElementById('offPreviewCalc'),
+        storeModal: document.getElementById('storeModal'),
+        inpStoreName: document.getElementById('inpStoreName'),
+        inpStoreTagline: document.getElementById('inpStoreTagline'),
+        inpDeliveryFee: document.getElementById('inpDeliveryFee'),
+        inpPickupAddr: document.getElementById('inpPickupAddr'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer;
+      function showToast(msg, duration = 2200) {
+        dom.toast.textContent = msg;
+        dom.toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => dom.toast.classList.remove('is-visible'), duration);
+      }
+
+      let flashTimer;
+      function showOwnerFlashBubble() {
+        dom.ownerFlashBubble.classList.add('is-visible');
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => dom.ownerFlashBubble.classList.remove('is-visible'), 1000);
+      }
+
+      /* ======================================================================
+         4. RENDERIZADO DE TIENDA, CATEGORÍAS Y SUBCATEGORÍAS
+         ====================================================================== */
+      function renderStoreHeader() {
+        dom.storeName.textContent = state.store.name || 'Mi Tienda';
+        dom.storeTagline.textContent = state.store.tagline || '';
+        dom.storeMark.textContent = (state.store.name || 'T').trim().charAt(0).toUpperCase();
+        dom.uiPickupAddressText.textContent = state.store.pickupAddress || 'Coordinar punto de recojo';
+        const fee = Number(state.store.deliveryFee) || 0;
+        dom.uiDeliveryCostHint.textContent = fee > 0 ? `Costo: ${formatPrice(fee)}` : 'Delivery gratis';
+      }
+
+      function renderTaxonomy() {
+        const cats = ['Todos', ...new Set(state.products.map(p => (p.category || 'General').trim()).filter(Boolean))];
+        if (!cats.includes(activeCategory)) activeCategory = 'Todos';
+
+        dom.categoryPills.innerHTML = cats.map(c => `
+          <button type="button" class="cat-pill ${c === activeCategory ? 'is-active' : ''}" data-cat="${escapeHtml(c)}">
+            ${escapeHtml(c)}
+          </button>
+        `).join('');
+
+        dom.categoryPills.querySelectorAll('.cat-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.dataset.cat;
+            activeSubcategory = 'Todas';
+            renderTaxonomy();
+            renderProducts();
+          });
+        });
+
+        // Subcategorías correspondientes a la categoría activa
+        if (activeCategory === 'Todos') {
+          dom.subcategoryPills.innerHTML = '';
+        } else {
+          const subs = ['Todas', ...new Set(
+            state.products
+              .filter(p => (p.category || 'General').trim() === activeCategory)
+              .map(p => (p.subcategory || '').trim())
+              .filter(Boolean)
+          )];
+
+          if (subs.length <= 1) {
+            dom.subcategoryPills.innerHTML = '';
+          } else {
+            if (!subs.includes(activeSubcategory)) activeSubcategory = 'Todas';
+            dom.subcategoryPills.innerHTML = subs.map(s => `
+              <button type="button" class="subcat-pill ${s === activeSubcategory ? 'is-active' : ''}" data-sub="${escapeHtml(s)}">
+                ${escapeHtml(s)}
+              </button>
+            `).join('');
+
+            dom.subcategoryPills.querySelectorAll('.subcat-pill').forEach(btn => {
+              btn.addEventListener('click', () => {
+                activeSubcategory = btn.dataset.sub;
+                renderTaxonomy();
+                renderProducts();
+              });
+            });
+          }
+        }
+
+        // Actualizar datalists del editor
+        dom.dlCategories.innerHTML = cats.filter(c => c !== 'Todos').map(c => `<option value="${escapeHtml(c)}">`).join('');
+        const allSubs = [...new Set(state.products.map(p => (p.subcategory || '').trim()).filter(Boolean))];
+        dom.dlSubcategories.innerHTML = allSubs.map(s => `<option value="${escapeHtml(s)}">`).join('');
+      }
+
+      /* ======================================================================
+         5. BUSCADOR TOLERANTE A TILDES Y AUTOCOMPLETADOR DE FRASES
+         ====================================================================== */
+      function buildSearchDictionary() {
+        const items = [];
+        const seen = new Set();
+        state.products.forEach(p => {
+          const key = normalizeText(p.name);
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            items.push({ text: p.name, meta: `${p.category}${p.subcategory ? ' › ' + p.subcategory : ''}`, type: 'product', productId: p.id });
+          }
+          if (p.category) {
+            const ck = normalizeText(p.category);
+            if (!seen.has(ck)) {
+              seen.add(ck);
+              items.push({ text: p.category, meta: 'Categoría', type: 'category' });
+            }
+          }
+          if (p.subcategory) {
+            const sk = normalizeText(p.subcategory);
+            if (!seen.has(sk)) {
+              seen.add(sk);
+              items.push({ text: p.subcategory, meta: `Subcategoría en ${p.category}`, type: 'subcategory', parentCat: p.category });
+            }
+          }
+        });
+        return items;
+      }
+
+      function updateSearchAutocomplete() {
+        const raw = dom.searchInput.value;
+        const norm = normalizeText(raw);
+        dom.btnClearSearch.classList.toggle('is-visible', raw.length > 0);
+        highlightedSuggestionIdx = -1;
+
+        if (!norm) {
+          dom.searchGhost.textContent = '';
+          currentGhostCompletion = '';
+          dom.searchSuggestions.classList.remove('is-open');
+          dom.searchSuggestions.innerHTML = '';
+          return;
+        }
+
+        const dict = buildSearchDictionary();
+        const tokens = norm.split(/\s+/).filter(Boolean);
+        const matches = dict.filter(item => {
+          const itemNorm = normalizeText(`${item.text} ${item.meta}`);
+          return tokens.every(tok => itemNorm.includes(tok));
+        }).slice(0, 6);
+
+        // Completador de frase fantasma (cuando el texto original coincide al inicio sin importar tildes/mayúsculas)
+        const prefixMatch = dict.find(item => normalizeText(item.text).startsWith(norm) && item.text.length > raw.length);
+        if (prefixMatch) {
+          const completed = raw + prefixMatch.text.slice(raw.length);
+          currentGhostCompletion = prefixMatch.text;
+          dom.searchGhost.textContent = completed;
+        } else {
+          currentGhostCompletion = '';
+          dom.searchGhost.textContent = '';
+        }
+
+        if (matches.length === 0) {
+          dom.searchSuggestions.classList.remove('is-open');
+          dom.searchSuggestions.innerHTML = '';
+          return;
+        }
+
+        dom.searchSuggestions.innerHTML = matches.map((m, idx) => `
+          <button type="button" class="suggestion-item" data-idx="${idx}" role="option">
+            <span>${escapeHtml(m.text)}</span>
+            <span class="suggestion-meta">${escapeHtml(m.meta)}</span>
+          </button>
+        `).join('');
+        dom.searchSuggestions.classList.add('is-open');
+
+        dom.searchSuggestions.querySelectorAll('.suggestion-item').forEach((btn, idx) => {
+          btn.addEventListener('click', () => applySuggestion(matches[idx]));
+        });
+      }
+
+      function applySuggestion(item) {
+        if (!item) return;
+        dom.searchInput.value = item.text;
+        searchTerm = item.text;
+        if (item.type === 'category') {
+          activeCategory = item.text;
+          activeSubcategory = 'Todas';
+        } else if (item.type === 'subcategory') {
+          activeCategory = item.parentCat || 'Todos';
+          activeSubcategory = item.text;
+        }
+        dom.searchGhost.textContent = '';
+        dom.searchSuggestions.classList.remove('is-open');
+        dom.btnClearSearch.classList.add('is-visible');
+        renderTaxonomy();
+        renderProducts();
+      }
+
+      dom.searchInput.addEventListener('input', () => {
+        searchTerm = dom.searchInput.value;
+        updateSearchAutocomplete();
+        renderProducts();
+      });
+
+      dom.searchInput.addEventListener('keydown', (e) => {
+        const items = dom.searchSuggestions.querySelectorAll('.suggestion-item');
+        if (e.key === 'Tab' && currentGhostCompletion) {
+          e.preventDefault();
+          dom.searchInput.value = currentGhostCompletion;
+          searchTerm = currentGhostCompletion;
+          updateSearchAutocomplete();
+          renderProducts();
+          return;
+        }
+        if (e.key === 'ArrowDown' && items.length > 0) {
+          e.preventDefault();
+          highlightedSuggestionIdx = (highlightedSuggestionIdx + 1) % items.length;
+          items.forEach((el, i) => el.classList.toggle('is-highlighted', i === highlightedSuggestionIdx));
+        } else if (e.key === 'ArrowUp' && items.length > 0) {
+          e.preventDefault();
+          highlightedSuggestionIdx = (highlightedSuggestionIdx - 1 + items.length) % items.length;
+          items.forEach((el, i) => el.classList.toggle('is-highlighted', i === highlightedSuggestionIdx));
+        } else if (e.key === 'Enter' && highlightedSuggestionIdx >= 0 && items[highlightedSuggestionIdx]) {
+          e.preventDefault();
+          items[highlightedSuggestionIdx].click();
+        }
+      });
+
+      dom.btnClearSearch.addEventListener('click', () => {
+        dom.searchInput.value = '';
+        searchTerm = '';
+        updateSearchAutocomplete();
+        renderProducts();
+        dom.searchInput.focus();
+      });
+
+      /* ======================================================================
+         6. FILTROS Y RENDER DE PRODUCTOS
+         ====================================================================== */
+      function updateFilterButtonBadge() {
+        let count = 0;
+        if (filterOpts.sort !== 'default') count++;
+        if (filterOpts.maxPrice !== '') count++;
+        if (filterOpts.onlyOffers) count++;
+        if (filterOpts.onlyStock) count++;
+        dom.btnToggleFilters.classList.toggle('has-active', count > 0);
+        dom.uiFilterLabel.textContent = count > 0 ? `Filtros (${count})` : 'Filtros';
+      }
+
+      function renderProducts() {
+        const qTokens = normalizeText(searchTerm).split(/\s+/).filter(Boolean);
+        const maxP = filterOpts.maxPrice !== '' ? parseFloat(filterOpts.maxPrice) : null;
+
+        let list = state.products.filter(p => {
+          if (activeCategory !== 'Todos' && (p.category || 'General').trim() !== activeCategory) return false;
+          if (activeSubcategory !== 'Todas' && (p.subcategory || '').trim() !== activeSubcategory) return false;
+          if (filterOpts.onlyOffers && !isProductOnOffer(p)) return false;
+          if (filterOpts.onlyStock && !isProductAvailable(p)) return false;
+          if (maxP !== null && !Number.isNaN(maxP) && Number(p.price) > maxP) return false;
+
+          if (qTokens.length > 0) {
+            const haystack = normalizeText(`${p.name} ${p.category} ${p.subcategory} ${p.description}`);
+            if (!qTokens.every(t => haystack.includes(t))) return false;
+          }
+          return true;
+        });
+
+        if (filterOpts.sort === 'price_asc') {
+          list = [...list].sort((a, b) => Number(a.price) - Number(b.price));
+        } else if (filterOpts.sort === 'price_desc') {
+          list = [...list].sort((a, b) => Number(b.price) - Number(a.price));
+        } else if (filterOpts.sort === 'name_asc') {
+          list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+        } else if (filterOpts.sort === 'offers') {
+          list = [...list].sort((a, b) => Number(isProductOnOffer(b)) - Number(isProductOnOffer(a)));
+        }
+
+        if (list.length === 0) {
+          dom.productsGrid.innerHTML = `
+            <div style="grid-column:1/-1; text-align:center; padding:54px 20px; background:var(--bg-card); border:1px dashed var(--border-strong); border-radius:16px; color:var(--ink-secondary);">
+              <p style="font-weight:700; margin-bottom:6px;">No encontramos productos con esos criterios.</p>
+              <p style="font-size:0.84rem;">Prueba limpiando los filtros o escribiendo otro término.</p>
+            </div>
+          `;
+          return;
+        }
+
+        dom.productsGrid.innerHTML = list.map(p => {
+          const avail = isProductAvailable(p);
+          const onOffer = isProductOnOffer(p);
+          const pct = onOffer ? Math.round((1 - Number(p.price) / Number(p.oldPrice)) * 100) : 0;
+          const savings = onOffer ? Number(p.oldPrice) - Number(p.price) : 0;
+          const cover = getProductCover(p);
+          const fit = p.imageFit || 'cover';
+          const pos = p.imagePos || 'center';
+
+          let stockBadge = '';
+          if (!avail) {
+            stockBadge = `<span class="badge badge-soldout">Agotado</span>`;
+          } else if (p.useStock) {
+            stockBadge = p.stockQty <= 3
+              ? `<span class="badge badge-stock-low">¡Últimas ${p.stockQty}!</span>`
+              : `<span class="badge badge-stock-ok">Stock: ${p.stockQty}</span>`;
+          }
+
+          return `
+            <article class="product-card ${!avail ? 'is-out-of-stock' : ''} ${onOffer ? 'is-on-offer' : ''} ${p.id === editingProductId ? 'is-editing' : ''}" data-id="${escapeHtml(p.id)}">
+              ${onOffer ? `
+                <div class="offer-ribbon">
+                  <span>${escapeHtml(p.offerTag || 'OFERTA')}</span>
+                  <span>-${pct}% DCTO</span>
+                </div>
+              ` : ''}
+
+              <div class="product-media">
+                <img src="${escapeHtml(cover)}" alt="${escapeHtml(p.name)}" style="object-fit:${fit}; object-position:${pos};" loading="lazy" />
+                <div class="product-badges">
+                  <span class="badge badge-cat">${escapeHtml(p.category || 'General')}</span>
+                  ${stockBadge}
+                </div>
+              </div>
+
+              <div class="product-body">
+                <div>
+                  ${p.subcategory ? `<div class="product-subcat-label">${escapeHtml(p.subcategory)}</div>` : ''}
+                  <h2 class="product-title">${escapeHtml(p.name || 'Sin nombre')}</h2>
+                  <p class="product-desc">${escapeHtml(p.description || '')}</p>
+                </div>
+
+                <div class="product-footer">
+                  <div class="price-block">
+                    <div class="price-row">
+                      <span class="price-current">${formatPrice(p.price)}</span>
+                      ${onOffer ? `<span class="price-old">${formatPrice(p.oldPrice)}</span>` : ''}
+                    </div>
+                    ${onOffer ? `<span class="savings-tag">Ahorras ${formatPrice(savings)}</span>` : ''}
+                  </div>
+
+                  <button type="button" class="btn ${onOffer ? 'btn-offer' : 'btn-outline'} client-only-action js-add-cart" data-id="${escapeHtml(p.id)}" ${!avail ? 'disabled' : ''}>
+                    ${avail ? 'Agregar' : 'Agotado'}
+                  </button>
+
+                  <button type="button" class="btn btn-primary owner-only-action js-edit-product" data-id="${escapeHtml(p.id)}">
+                    Editar
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        dom.productsGrid.querySelectorAll('.product-card').forEach(card => {
+          const id = card.dataset.id;
+          const img = card.querySelector('img');
+          img.addEventListener('error', () => {
+            if (img.src !== FALLBACK_IMG) img.src = FALLBACK_IMG;
+          });
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            if (isOwnerMode) openEditor(id);
+            else openDetailModal(id);
+          });
+        });
+
+        dom.productsGrid.querySelectorAll('.js-edit-product').forEach(btn => {
+          btn.addEventListener('click', () => openEditor(btn.dataset.id));
+        });
+        dom.productsGrid.querySelectorAll('.js-add-cart').forEach(btn => {
+          btn.addEventListener('click', () => addToCart(btn.dataset.id));
+        });
+      }
+
+      /* ======================================================================
+         7. BURBUJA MODO PROPIETARIO Y MENÚ FLOTANTE
+         ====================================================================== */
+      function setFabMenuOpen(open) {
+        isFabMenuOpen = open;
+        dom.ownerFabMenu.classList.toggle('is-open', open);
+        dom.ownerFabBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      function enterOwnerMode() {
+        isOwnerMode = true;
+        document.body.classList.add('is-owner-mode');
+        dom.ownerFabLabel.textContent = 'Editar catálogo';
+        showOwnerFlashBubble(); // Dura exactamente 1s y dice "EDITAR CATÁLOGO"
+        setFabMenuOpen(true);
+        renderProducts();
+      }
+
+      function exitOwnerMode() {
+        isOwnerMode = false;
+        document.body.classList.remove('is-owner-mode');
+        dom.ownerFabLabel.textContent = 'Propietario';
+        setFabMenuOpen(false);
+        closeAllDrawers();
+        renderProducts();
+      }
+
+      dom.ownerFabBtn.addEventListener('click', () => {
+        if (!isOwnerMode) enterOwnerMode();
+        else setFabMenuOpen(!isFabMenuOpen);
+      });
+
+      document.getElementById('menuExitOwner').addEventListener('click', exitOwnerMode);
+
+      document.getElementById('menuNewProduct').addEventListener('click', () => {
+        setFabMenuOpen(false);
+        const newProd = {
+          id: `p_${Date.now()}`,
+          name: 'Nuevo producto',
+          category: activeCategory !== 'Todos' ? activeCategory : 'General',
+          subcategory: activeSubcategory !== 'Todas' ? activeSubcategory : 'Destacados',
+          price: 49.00,
+          oldPrice: null,
+          offerTag: '',
+          useStock: false,
+          stockQty: 10,
+          available: true,
+          description: 'Describe las características principales de este producto.',
+          images: [makePlaceholderSvg('Nuevo Producto', '#ebe8e1', '#b85d3b')],
+          activeImageIndex: 0,
+          imageFit: 'cover',
+          imagePos: 'center'
+        };
+        state.products.unshift(newProd);
+        saveState();
+        renderTaxonomy();
+        renderProducts();
+        openEditor(newProd.id);
+      });
+
+      document.getElementById('menuCreateOffer').addEventListener('click', () => {
+        setFabMenuOpen(false);
+        openOfferModal();
+      });
+
+      document.getElementById('menuEditStore').addEventListener('click', () => {
+        setFabMenuOpen(false);
+        dom.inpStoreName.value = state.store.name;
+        dom.inpStoreTagline.value = state.store.tagline;
+        dom.inpDeliveryFee.value = state.store.deliveryFee ?? 10;
+        dom.inpPickupAddr.value = state.store.pickupAddress || '';
+        dom.storeModal.classList.add('is-open');
+      });
+
+      document.getElementById('menuResetDemo').addEventListener('click', () => {
+        setFabMenuOpen(false);
+        state = structuredClone(DEFAULT_DATA);
+        cart = [];
+        closeAllDrawers();
+        saveState();
+        renderStoreHeader();
+        renderTaxonomy();
+        renderProducts();
+        renderCart();
+        showToast('Catálogo demo restaurado');
+      });
+
+      /* ======================================================================
+         8. EDITOR DE PRODUCTO (GALERÍA DE VISTA PREVIA, STOCK OPCIONAL, ETC.)
+         ====================================================================== */
+      function closeAllDrawers() {
+        editingProductId = null;
+        dom.drawerBackdrop.classList.remove('is-open');
+        dom.editorDrawer.classList.remove('is-open');
+        dom.cartDrawer.classList.remove('is-open');
+        dom.editorDrawer.setAttribute('aria-hidden', 'true');
+        dom.cartDrawer.setAttribute('aria-hidden', 'true');
+      }
+
+      function renderEditorGallery(p) {
+        const cover = getProductCover(p);
+        dom.editImgPreview.src = cover;
+        dom.editImgPreview.style.objectFit = p.imageFit || 'cover';
+        dom.editImgPreview.style.objectPosition = p.imagePos || 'center';
+
+        const imgs = Array.isArray(p.images) ? p.images : [cover];
+        dom.editGalleryStrip.innerHTML = imgs.map((src, idx) => `
+          <div class="gallery-thumb ${idx === (p.activeImageIndex || 0) ? 'is-selected' : ''}" data-idx="${idx}" title="Usar como vista previa">
+            <img src="${escapeHtml(src)}" alt="Opción ${idx + 1}" />
+            ${imgs.length > 1 ? `<button type="button" class="thumb-remove" data-rm="${idx}" aria-label="Quitar foto">×</button>` : ''}
+          </div>
+        `).join('');
+
+        dom.editGalleryStrip.querySelectorAll('.gallery-thumb').forEach(el => {
+          el.addEventListener('click', (e) => {
+            if (e.target.closest('.thumb-remove')) return;
+            const idx = Number(el.dataset.idx);
+            patchEditing({ activeImageIndex: idx });
+            renderEditorGallery(getEditingProduct());
+          });
+        });
+
+        dom.editGalleryStrip.querySelectorAll('.thumb-remove').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const prod = getEditingProduct();
+            if (!prod || prod.images.length <= 1) return;
+            const rmIdx = Number(btn.dataset.rm);
+            const nextImgs = prod.images.filter((_, i) => i !== rmIdx);
+            const nextIdx = Math.min(prod.activeImageIndex || 0, nextImgs.length - 1);
+            patchEditing({ images: nextImgs, activeImageIndex: nextIdx });
+            renderEditorGallery(getEditingProduct());
+          });
+        });
+      }
+
+      function getEditingProduct() {
+        return state.products.find(p => p.id === editingProductId) || null;
+      }
+
+      function openEditor(id) {
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        closeAllDrawers();
+        editingProductId = id;
+
+        dom.editName.value = p.name;
+        dom.editCategory.value = p.category || '';
+        dom.editSubcategory.value = p.subcategory || '';
+        dom.editPrice.value = p.price;
+        dom.editOldPrice.value = p.oldPrice ?? '';
+        dom.editOfferTag.value = p.offerTag || '';
+        dom.editImgFit.value = p.imageFit || 'cover';
+        dom.editImgPos.value = p.imagePos || 'center';
+        dom.editUseStock.checked = Boolean(p.useStock);
+        dom.editStockQty.value = p.stockQty ?? 0;
+        dom.editAvailable.value = String(Boolean(p.available));
+        dom.editDesc.value = p.description || '';
+
+        dom.stockAmountRow.style.display = p.useStock ? 'grid' : 'none';
+        dom.manualAvailRow.style.display = p.useStock ? 'none' : 'flex';
+
+        renderEditorGallery(p);
+        dom.drawerBackdrop.classList.add('is-open');
+        dom.editorDrawer.classList.add('is-open');
+        dom.editorDrawer.setAttribute('aria-hidden', 'false');
+        renderProducts();
+      }
+
+      function patchEditing(patch, refreshCats = false) {
+        const idx = state.products.findIndex(p => p.id === editingProductId);
+        if (idx === -1) return;
+        state.products[idx] = { ...state.products[idx], ...patch };
+        saveState();
+        if (refreshCats) renderTaxonomy();
+        renderProducts();
+        renderCart();
+      }
+
+      dom.editImgFile.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        const prod = getEditingProduct();
+        if (!file || !prod) return;
+        try {
+          const dataUrl = await compressImageFile(file);
+          const nextImgs = [...(prod.images || []), dataUrl];
+          patchEditing({ images: nextImgs, activeImageIndex: nextImgs.length - 1 });
+          renderEditorGallery(getEditingProduct());
+          showToast('Foto subida y seleccionada como vista previa');
+        } catch (err) {
+          showToast(err.message);
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('btnAddImgUrl').addEventListener('click', () => {
+        const url = dom.editImgUrl.value.trim();
+        const prod = getEditingProduct();
+        if (!url || !prod) return;
+        const nextImgs = [...(prod.images || []), url];
+        patchEditing({ images: nextImgs, activeImageIndex: nextImgs.length - 1 });
+        dom.editImgUrl.value = '';
+        renderEditorGallery(getEditingProduct());
+        showToast('Imagen añadida a la galería');
+      });
+
+      dom.editImgFit.addEventListener('change', () => {
+        patchEditing({ imageFit: dom.editImgFit.value });
+        renderEditorGallery(getEditingProduct());
+      });
+      dom.editImgPos.addEventListener('change', () => {
+        patchEditing({ imagePos: dom.editImgPos.value });
+        renderEditorGallery(getEditingProduct());
+      });
+
+      dom.editName.addEventListener('input', () => patchEditing({ name: dom.editName.value }));
+      dom.editCategory.addEventListener('input', () => patchEditing({ category: dom.editCategory.value || 'General' }, true));
+      dom.editSubcategory.addEventListener('input', () => patchEditing({ subcategory: dom.editSubcategory.value }, true));
+      dom.editPrice.addEventListener('input', () => {
+        const v = parseFloat(dom.editPrice.value);
+        patchEditing({ price: Number.isNaN(v) || v < 0 ? 0 : v });
+      });
+      dom.editOldPrice.addEventListener('input', () => {
+        const raw = dom.editOldPrice.value.trim();
+        const v = parseFloat(raw);
+        patchEditing({ oldPrice: raw === '' || Number.isNaN(v) || v <= 0 ? null : v });
+      });
+      dom.editOfferTag.addEventListener('input', () => patchEditing({ offerTag: dom.editOfferTag.value }));
+
+      dom.editUseStock.addEventListener('change', () => {
+        const on = dom.editUseStock.checked;
+        dom.stockAmountRow.style.display = on ? 'grid' : 'none';
+        dom.manualAvailRow.style.display = on ? 'none' : 'flex';
+        patchEditing({ useStock: on });
+      });
+      dom.editStockQty.addEventListener('input', () => {
+        const qty = Math.max(0, parseInt(dom.editStockQty.value, 10) || 0);
+        patchEditing({ stockQty: qty });
+      });
+      dom.editAvailable.addEventListener('change', () => patchEditing({ available: dom.editAvailable.value === 'true' }));
+      dom.editDesc.addEventListener('input', () => patchEditing({ description: dom.editDesc.value }));
+
+      document.getElementById('btnDeleteProduct').addEventListener('click', () => {
+        if (!editingProductId) return;
+        state.products = state.products.filter(p => p.id !== editingProductId);
+        cart = cart.filter(c => c.id !== editingProductId);
+        saveState();
+        closeAllDrawers();
+        renderTaxonomy();
+        renderProducts();
+        renderCart();
+        showToast('Producto eliminado');
+      });
+
+      document.getElementById('btnCloseEditor').addEventListener('click', () => { closeAllDrawers(); renderProducts(); });
+      document.getElementById('btnDoneEditor').addEventListener('click', () => { closeAllDrawers(); renderProducts(); });
+
+      /* ======================================================================
+         9. CREADOR RÁPIDO DE OFERTAS
+         ====================================================================== */
+      function updateOfferCalcPreview() {
+        const p = state.products.find(x => x.id === dom.offProductSelect.value);
+        if (!p) return;
+        const basePrice = p.oldPrice && Number(p.oldPrice) > Number(p.price) ? Number(p.oldPrice) : Number(p.price);
+        const pct = Math.min(90, Math.max(1, parseFloat(dom.offDiscountPct.value) || 0));
+        const finalPrice = +(basePrice * (1 - pct / 100)).toFixed(2);
+        dom.offPreviewCalc.textContent = `Antes: ${formatPrice(basePrice)} → Nuevo precio oferta: ${formatPrice(finalPrice)}`;
+      }
+
+      function openOfferModal() {
+        dom.offProductSelect.innerHTML = state.products.map(p =>
+          `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${formatPrice(p.price)})</option>`
+        ).join('');
+        updateOfferCalcPreview();
+        dom.offerModal.classList.add('is-open');
+      }
+
+      dom.offProductSelect.addEventListener('change', updateOfferCalcPreview);
+      dom.offDiscountPct.addEventListener('input', updateOfferCalcPreview);
+
+      document.getElementById('btnApplyOffer').addEventListener('click', () => {
+        const idx = state.products.findIndex(x => x.id === dom.offProductSelect.value);
+        if (idx === -1) return;
+        const p = state.products[idx];
+        const basePrice = p.oldPrice && Number(p.oldPrice) > Number(p.price) ? Number(p.oldPrice) : Number(p.price);
+        const pct = Math.min(90, Math.max(1, parseFloat(dom.offDiscountPct.value) || 20));
+        const finalPrice = +(basePrice * (1 - pct / 100)).toFixed(2);
+
+        state.products[idx] = {
+          ...p,
+          oldPrice: basePrice,
+          price: finalPrice,
+          offerTag: dom.offTagText.value.trim() || 'OFERTA'
+        };
+        saveState();
+        renderProducts();
+        dom.offerModal.classList.remove('is-open');
+        showToast(`Oferta -${pct}% activada en ${p.name}`);
+      });
+
+      document.getElementById('btnRemoveOffer').addEventListener('click', () => {
+        const idx = state.products.findIndex(x => x.id === dom.offProductSelect.value);
+        if (idx === -1) return;
+        const p = state.products[idx];
+        state.products[idx] = {
+          ...p,
+          price: p.oldPrice || p.price,
+          oldPrice: null,
+          offerTag: ''
+        };
+        saveState();
+        renderProducts();
+        dom.offerModal.classList.remove('is-open');
+        showToast('Oferta retirada');
+      });
+
+      /* ======================================================================
+         10. CARRITO Y RESUMEN COMPLETO (DELIVERY / RECOJO + MÉTODO DE PAGO)
+         ====================================================================== */
+      function addToCart(id) {
+        const p = state.products.find(x => x.id === id);
+        if (!p || !isProductAvailable(p)) return;
+        const item = cart.find(c => c.id === id);
+        const currentQty = item ? item.qty : 0;
+
+        if (p.useStock && currentQty + 1 > Number(p.stockQty)) {
+          showToast(`Solo quedan ${p.stockQty} unidades disponibles`);
+          return;
+        }
+        if (item) item.qty += 1;
+        else cart.push({ id, qty: 1 });
+        renderCart();
+        showToast(`"${p.name}" agregado al pedido`);
+      }
+
+      function renderCart() {
+        const totalUnits = cart.reduce((s, c) => s + c.qty, 0);
+        dom.cartCount.textContent = String(totalUnits);
+
+        let subtotal = 0;
+        if (cart.length === 0) {
+          dom.cartItemsContainer.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-secondary);">Tu pedido aún está vacío. Agrega productos del catálogo.</p>`;
+          dom.orderTicketPreview.classList.remove('is-visible');
+        } else {
+          dom.cartItemsContainer.innerHTML = cart.map(c => {
+            const p = state.products.find(x => x.id === c.id);
+            if (!p) return '';
+            subtotal += Number(p.price) * c.qty;
+            return `
+              <div class="cart-item">
+                <img src="${escapeHtml(getProductCover(p))}" alt="${escapeHtml(p.name)}" />
+                <div style="min-width:0;">
+                  <div style="font-weight:600; font-size:0.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.name)}</div>
+                  <div style="font-family:var(--font-mono); font-size:0.74rem; color:var(--ink-secondary);">${formatPrice(p.price)} c/u</div>
+                </div>
+                <div class="qty-ctrl">
+                  <button type="button" class="qty-btn js-qty" data-id="${escapeHtml(p.id)}" data-d="-1">-</button>
+                  <span style="font-family:var(--font-mono); font-size:0.8rem; min-width:16px; text-align:center;">${c.qty}</span>
+                  <button type="button" class="qty-btn js-qty" data-id="${escapeHtml(p.id)}" data-d="1">+</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          dom.cartItemsContainer.querySelectorAll('.js-qty').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const id = btn.dataset.id;
+              const d = Number(btn.dataset.d);
+              const item = cart.find(x => x.id === id);
+              const prod = state.products.find(x => x.id === id);
+              if (!item || !prod) return;
+              if (d > 0 && prod.useStock && item.qty + 1 > Number(prod.stockQty)) {
+                showToast(`Stock máximo: ${prod.stockQty}`);
+                return;
+              }
+              item.qty += d;
+              if (item.qty <= 0) cart = cart.filter(x => x.id !== id);
+              renderCart();
+            });
+          });
+        }
+
+        const shipping = cart.length > 0 && deliveryMethod === 'delivery' ? (Number(state.store.deliveryFee) || 0) : 0;
+        dom.uiCartSubtotal.textContent = formatPrice(subtotal);
+        dom.uiCartShipping.textContent = deliveryMethod === 'pickup' ? 'Gratis (Recojo)' : (shipping > 0 ? formatPrice(shipping) : 'Gratis');
+        dom.uiCartTotal.textContent = formatPrice(subtotal + shipping);
+      }
+
+      document.querySelectorAll('[data-delivery]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-delivery]').forEach(b => b.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+          deliveryMethod = btn.dataset.delivery;
+          dom.ordAddressBox.style.display = deliveryMethod === 'delivery' ? 'flex' : 'none';
+          dom.ordPickupBox.style.display = deliveryMethod === 'pickup' ? 'block' : 'none';
+          renderCart();
+        });
+      });
+
+      dom.ordPayment.addEventListener('change', () => {
+        dom.ordCashBox.style.display = dom.ordPayment.value === 'Efectivo' ? 'flex' : 'none';
+      });
+
+      document.getElementById('btnConfirmOrder').addEventListener('click', async () => {
+        if (cart.length === 0) return showToast('Agrega al menos un producto');
+        const customer = dom.ordCustomerName.value.trim();
+        const phone = dom.ordCustomerPhone.value.trim();
+        const addr = dom.ordAddress.value.trim();
+
+        if (!customer || !phone) {
+          showToast('Ingresa tu nombre y WhatsApp para el resumen');
+          return;
+        }
+        if (deliveryMethod === 'delivery' && !addr) {
+          showToast('Ingresa tu dirección para el delivery');
+          dom.ordAddress.focus();
+          return;
+        }
+
+        const lines = cart.map(item => {
+          const p = state.products.find(x => x.id === item.id);
+          return p ? `• ${item.qty}x ${p.name} — ${formatPrice(p.price * item.qty)}` : '';
+        }).filter(Boolean);
+
+        const deliveryText = deliveryMethod === 'delivery'
+          ? `Delivery (${addr})`
+          : `Recojo en tienda (${state.store.pickupAddress})`;
+
+        const cashNote = dom.ordPayment.value === 'Efectivo' && dom.ordCashNote.value.trim()
+          ? ` (${dom.ordCashNote.value.trim()})`
+          : '';
+
+        const ticket = [
+          `RESUMEN DE PEDIDO — ${state.store.name.toUpperCase()}`,
+          `--------------------------------`,
+          `Cliente: ${customer}`,
+          `Teléfono: ${phone}`,
+          `Entrega: ${deliveryText}`,
+          `Pago: ${dom.ordPayment.value}${cashNote}`,
+          `--------------------------------`,
+          ...lines,
+          `--------------------------------`,
+          `Subtotal: ${dom.uiCartSubtotal.textContent}`,
+          `Envío: ${dom.uiCartShipping.textContent}`,
+          `TOTAL: ${dom.uiCartTotal.textContent}`
+        ].join('\n');
+
+        dom.orderTicketPreview.textContent = ticket;
+        dom.orderTicketPreview.classList.add('is-visible');
+
+        try {
+          await navigator.clipboard.writeText(ticket);
+          showToast('Resumen completo generado y copiado');
+        } catch {
+          showToast('Resumen completo generado');
+        }
+      });
+
+      /* ======================================================================
+         11. FILTROS, MODALES Y EVENTOS GLOBALES
+         ====================================================================== */
+      dom.btnToggleFilters.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dom.filterPopover.classList.toggle('is-open');
+      });
+
+      dom.fltSort.addEventListener('change', () => { filterOpts.sort = dom.fltSort.value; updateFilterButtonBadge(); renderProducts(); });
+      dom.fltMaxPrice.addEventListener('input', () => { filterOpts.maxPrice = dom.fltMaxPrice.value; updateFilterButtonBadge(); renderProducts(); });
+      dom.fltOnlyOffers.addEventListener('change', () => { filterOpts.onlyOffers = dom.fltOnlyOffers.checked; updateFilterButtonBadge(); renderProducts(); });
+      dom.fltOnlyStock.addEventListener('change', () => { filterOpts.onlyStock = dom.fltOnlyStock.checked; updateFilterButtonBadge(); renderProducts(); });
+
+      document.getElementById('btnClearFilters').addEventListener('click', () => {
+        filterOpts = { sort: 'default', maxPrice: '', onlyOffers: false, onlyStock: false };
+        dom.fltSort.value = 'default';
+        dom.fltMaxPrice.value = '';
+        dom.fltOnlyOffers.checked = false;
+        dom.fltOnlyStock.checked = false;
+        updateFilterButtonBadge();
+        renderProducts();
+      });
+
+      function openDetailModal(id) {
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        detailProductId = id;
+        const avail = isProductAvailable(p);
+        const onOffer = isProductOnOffer(p);
+        dom.detailImg.src = getProductCover(p);
+        dom.detailImg.style.objectFit = p.imageFit || 'cover';
+        dom.detailImg.style.objectPosition = p.imagePos || 'center';
+        dom.detailCat.textContent = p.subcategory ? `${p.category} › ${p.subcategory}` : p.category;
+        dom.detailTitle.textContent = p.name;
+        dom.detailDesc.textContent = p.description || '';
+        dom.detailPrice.textContent = formatPrice(p.price);
+        dom.detailOldPrice.textContent = onOffer ? formatPrice(p.oldPrice) : '';
+        dom.btnDetailAddCart.disabled = !avail;
+        dom.btnDetailAddCart.textContent = avail ? 'Agregar al pedido' : 'Producto agotado';
+        dom.detailModal.classList.add('is-open');
+      }
+
+      document.getElementById('btnOpenCart').addEventListener('click', () => {
+        closeAllDrawers();
+        dom.drawerBackdrop.classList.add('is-open');
+        dom.cartDrawer.classList.add('is-open');
+        dom.cartDrawer.setAttribute('aria-hidden', 'false');
+      });
+      document.getElementById('btnCloseCart').addEventListener('click', closeAllDrawers);
+      dom.drawerBackdrop.addEventListener('click', () => { closeAllDrawers(); renderProducts(); });
+
+      document.getElementById('btnCloseDetail').addEventListener('click', () => dom.detailModal.classList.remove('is-open'));
+      dom.btnDetailAddCart.addEventListener('click', () => {
+        if (detailProductId) addToCart(detailProductId);
+        dom.detailModal.classList.remove('is-open');
+      });
+
+      document.getElementById('btnCloseOfferModal').addEventListener('click', () => dom.offerModal.classList.remove('is-open'));
+      document.getElementById('btnCloseStoreModal').addEventListener('click', () => dom.storeModal.classList.remove('is-open'));
+      document.getElementById('btnDoneStoreModal').addEventListener('click', () => {
+        state.store.name = dom.inpStoreName.value.trim() || 'Mi Tienda';
+        state.store.tagline = dom.inpStoreTagline.value.trim();
+        state.store.deliveryFee = Math.max(0, parseFloat(dom.inpDeliveryFee.value) || 0);
+        state.store.pickupAddress = dom.inpPickupAddr.value.trim();
+        saveState();
+        renderStoreHeader();
+        renderCart();
+        dom.storeModal.classList.remove('is-open');
+        showToast('Datos de tienda guardados');
+      });
+
+      // Cerrar popovers al hacer clic fuera
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.filter-wrapper')) dom.filterPopover.classList.remove('is-open');
+        if (!e.target.closest('.search-wrap')) dom.searchSuggestions.classList.remove('is-open');
+        if (!e.target.closest('#ownerFabContainer')) setFabMenuOpen(false);
+      });
+
+      [dom.detailModal, dom.offerModal, dom.storeModal].forEach(m => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) m.classList.remove('is-open');
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllDrawers();
+          dom.detailModal.classList.remove('is-open');
+          dom.offerModal.classList.remove('is-open');
+          dom.storeModal.classList.remove('is-open');
+          dom.filterPopover.classList.remove('is-open');
+          dom.searchSuggestions.classList.remove('is-open');
+          setFabMenuOpen(false);
+          renderProducts();
+        }
+      });
+
+      // Inicializar
+      renderStoreHeader();
+      renderTaxonomy();
+      renderProducts();
+      renderCart();
+    })();
+  </script>
+</body>
+</html>
